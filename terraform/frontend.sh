@@ -1,0 +1,11 @@
+#!/bin/bash
+component=$1
+environment=$2
+app_VERSION=$3
+dnf install ansible -y
+
+pip3.9 install botocore boto3
+
+ansible-pull -i localhost, -U  https://github.com/vasanth-mvvr/expenses-ansible-roles-tf.git main.yaml -e component=$component -e env=$environment -e
+app_VERSION=$app_VERSION
+

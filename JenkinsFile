@@ -1,0 +1,90 @@
+pipeline{
+    agent{
+        label 'AGENT-1'
+    }
+    options{
+        timeout(time: 30 , unit: 'MINUTES')
+        disableConcurrentBuilds()
+        ansiColor('xterm')
+    }
+
+    parameters{
+        string(name: "app_VERSION", defaultValue: "1.0.0", description: "what is the application version" )
+      //  choice(name : "choose", choices:['apply','destroy',description: "please choose one of two"])
+    }
+
+    stages{
+        stage('read the app version'){
+            steps{
+                script{
+                    echo "The app version is: ${params.app_VERSION}"
+                }
+            }
+        }
+        stage('Init'){
+            steps{
+                sh """
+                cd terraform
+                terraform init -var="app_VERSION=${params.app_VERSION}"
+                """
+            }
+        }
+        stage('Plan'){
+            when{
+                expression{
+                    params.choice == 'apply'
+                }
+            }
+            steps{
+                sh """
+                cd terraform
+                terraform plan -var="app_VERSION=${params.app_VERSION}"
+                """
+            }
+        }
+        stage('Deploy'){
+            when{
+                expression{
+                    params.choice == 'apply'
+                }
+            }
+            input{
+                message "should be continued?"
+                ok "you can continue"
+            } 
+            steps{
+                sh """
+                cd terraform 
+                terraform apply -auto-approve -var="app_VERSION=${params.app_VERSION}"
+                """
+            }
+        }
+        stage('Destroy'){
+            when{
+                expression{
+                    params.choice == 'destroy'
+                }
+            }
+            steps{
+                sh """
+                cd terraform 
+                terraform destroy -auto-approve -var="app_VERSION=${params.app_VERSION}"
+                """
+            }
+        }
+    }
+
+    post{
+        always{
+            echo 'hello'
+            deleteDir()
+        }
+        success{
+            echo 'success'
+        }
+        failure{
+            echo 'failure'
+        }
+    }
+
+}
